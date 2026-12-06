@@ -1,0 +1,414 @@
+
+name: Build SANKALP OS APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Create Android project
+        run: |
+          mkdir -p app/src/main/java/com/sankalp/os
+
+          cat > settings.gradle.kts <<'EOF'
+          pluginManagement {
+              repositories {
+                  google()
+                  mavenCentral()
+                  gradlePluginPortal()
+              }
+          }
+          dependencyResolutionManagement {
+              repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+              repositories {
+                  google()
+                  mavenCentral()
+              }
+          }
+          rootProject.name = "SANKALP-OS"
+          include(":app")
+          EOF
+
+          cat > build.gradle.kts <<'EOF'
+          plugins {
+              id("com.android.application") version "8.7.3" apply false
+              id("org.jetbrains.kotlin.android") version "2.0.21" apply false
+              id("org.jetbrains.kotlin.plugin.compose") version "2.0.21" apply false
+          }
+          EOF
+
+          cat > gradle.properties <<'EOF'
+          android.useAndroidX=true
+          org.gradle.jvmargs=-Xmx3g
+          EOF
+
+          cat > app/build.gradle.kts <<'EOF'
+          plugins {
+              id("com.android.application")
+              id("org.jetbrains.kotlin.android")
+              id("org.jetbrains.kotlin.plugin.compose")
+          }
+
+          android {
+              namespace = "com.sankalp.os"
+              compileSdk = 35
+
+              defaultConfig {
+                  applicationId = "com.sankalp.os"
+                  minSdk = 26
+                  targetSdk = 35
+                  versionCode = 1
+                  versionName = "1.0"
+              }
+
+              buildFeatures {
+                  compose = true
+              }
+          }
+
+          dependencies {
+              implementation(platform("androidx.compose:compose-bom:2024.12.01"))
+              implementation("androidx.activity:activity-compose:1.10.0")
+              implementation("androidx.compose.ui:ui")
+              implementation("androidx.compose.ui:ui-tooling-preview")
+              implementation("androidx.compose.material3:material3")
+              implementation("androidx.compose.material:material-icons-extended")
+              debugImplementation("androidx.compose.ui:ui-tooling")
+          }
+          EOF
+
+          cat > app/src/main/AndroidManifest.xml <<'EOF'
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+              <application
+                  android:theme="@android:style/Theme.Material.NoActionBar"
+                  android:label="SANKALP OS"
+                  android:allowBackup="true">
+                  <activity
+                      android:name=".MainActivity"
+                      android:exported="true">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN"/>
+                          <category android:name="android.intent.category.LAUNCHER"/>
+                      </intent-filter>
+                  </activity>
+              </application>
+          </manifest>
+          EOF
+
+          cat > app/src/main/java/com/sankalp/os/MainActivity.kt <<'EOF'
+          package com.sankalp.os
+
+          import android.os.Bundle
+          import androidx.activity.ComponentActivity
+          import androidx.activity.compose.setContent
+          import androidx.compose.foundation.background
+          import androidx.compose.foundation.layout.*
+          import androidx.compose.foundation.lazy.LazyColumn
+          import androidx.compose.foundation.lazy.items
+          import androidx.compose.foundation.shape.RoundedCornerShape
+          import androidx.compose.material3.*
+          import androidx.compose.runtime.*
+          import androidx.compose.ui.Modifier
+          import androidx.compose.ui.graphics.Color
+          import androidx.compose.ui.text.font.FontWeight
+          import androidx.compose.ui.unit.dp
+          import androidx.compose.ui.unit.sp
+
+          private val Navy = Color(0xFF081426)
+          private val Panel = Color(0xFF13243B)
+          private val Blue = Color(0xFF2588FF)
+          private val Gold = Color(0xFFFFC857)
+          private val White = Color(0xFFF3F6FC)
+          private val Muted = Color(0xFF9EB0C8)
+
+          class MainActivity : ComponentActivity() {
+              override fun onCreate(savedInstanceState: Bundle?) {
+                  super.onCreate(savedInstanceState)
+                  setContent { SankalpApp() }
+              }
+          }
+
+          @Composable
+          fun SankalpApp() {
+              var page by remember { mutableStateOf("Dashboard") }
+              var task by remember { mutableStateOf("") }
+              var tasks by remember {
+                  mutableStateOf(listOf("Complete lecture", "Solve DPP", "Revise formulas"))
+              }
+              var completed by remember { mutableStateOf(setOf<String>()) }
+              var note by remember { mutableStateOf("") }
+              var notes by remember { mutableStateOf(listOf<String>()) }
+              var exercise by remember { mutableStateOf("") }
+              var exercises by remember { mutableStateOf(listOf<String>()) }
+              var meal by remember { mutableStateOf("") }
+              var meals by remember { mutableStateOf(listOf<String>()) }
+              var seconds by remember { mutableIntStateOf(0) }
+              var running by remember { mutableStateOf(false) }
+
+              LaunchedEffect(running) {
+                  while (running) {
+                      kotlinx.coroutines.delay(1000)
+                      seconds++
+                  }
+              }
+
+              MaterialTheme(
+                  colorScheme = darkColorScheme(
+                      primary = Blue,
+                      secondary = Gold,
+                      background = Navy,
+                      surface = Panel
+                  )
+              ) {
+                  Column(
+                      Modifier.fillMaxSize().background(Navy).padding(16.dp)
+                  ) {
+                      Text(
+                          "SANKALP OS",
+                          color = White,
+                          fontSize = 26.sp,
+                          fontWeight = FontWeight.Black
+                      )
+                      Text(
+                          "JEE COMMAND CENTER",
+                          color = Gold,
+                          fontSize = 11.sp
+                      )
+                      Spacer(Modifier.height(14.dp))
+
+                      Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                          listOf("Dashboard", "Planner", "Backlog", "Focus").forEach {
+                              NavigationButton(it, page == it) { page = it }
+                          }
+                      }
+                      Spacer(Modifier.height(6.dp))
+                      Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                          listOf("Fitness", "Diet", "Notes").forEach {
+                              NavigationButton(it, page == it) { page = it }
+                          }
+                      }
+                      Spacer(Modifier.height(18.dp))
+
+                      when (page) {
+                          "Dashboard" -> {
+                              Text("Today's Dashboard", color = White, fontSize = 21.sp)
+                              Spacer(Modifier.height(12.dp))
+                              PanelCard {
+                                  Text("Today's progress", color = Gold)
+                                  Text(
+                                      "${completed.size} / ${tasks.size} tasks completed",
+                                      color = White,
+                                      fontSize = 25.sp,
+                                      fontWeight = FontWeight.Bold
+                                  )
+                              }
+                              PanelCard {
+                                  Text("Today's targets", color = Gold)
+                                  tasks.forEach { item ->
+                                      Row {
+                                          Checkbox(
+                                              checked = item in completed,
+                                              onCheckedChange = { checked ->
+                                                  completed = if (checked) completed + item
+                                                  else completed - item
+                                              }
+                                          )
+                                          Text(item, color = White, modifier = Modifier.padding(top = 12.dp))
+                                      }
+                                  }
+                              }
+                          }
+
+                          "Planner" -> {
+                              Text("Daily Planner", color = White, fontSize = 21.sp)
+                              PanelCard {
+                                  Text("Add a target", color = Gold)
+                                  OutlinedTextField(
+                                      task, { task = it },
+                                      label = { Text("Task name") }
+                                  )
+                                  Button(onClick = {
+                                      if (task.isNotBlank()) {
+                                          tasks = tasks + task
+                                          task = ""
+                                      }
+                                  }) { Text("Add task") }
+                              }
+                              LazyColumn {
+                                  items(tasks) { item ->
+                                      Row {
+                                          Checkbox(
+                                              item in completed,
+                                              { checked ->
+                                                  completed = if (checked) completed + item
+                                                  else completed - item
+                                              }
+                                          )
+                                          Text(item, color = White, modifier = Modifier.padding(top = 12.dp))
+                                      }
+                                  }
+                              }
+                          }
+
+                          "Backlog" -> {
+                              Text("Backlog Tracker", color = White, fontSize = 21.sp)
+                              listOf("Physics", "Chemistry", "Maths").forEach { subject ->
+                                  PanelCard {
+                                      Text(subject, color = Gold, fontSize = 18.sp)
+                                      Text("Pending work tracker", color = Muted)
+                                  }
+                              }
+                          }
+
+                          "Focus" -> {
+                              Text("Focus Timer", color = White, fontSize = 21.sp)
+                              PanelCard {
+                                  Text(
+                                      "%02d:%02d:%02d".format(
+                                          seconds / 3600,
+                                          (seconds / 60) % 60,
+                                          seconds % 60
+                                      ),
+                                      color = Gold,
+                                      fontSize = 36.sp
+                                  )
+                                  Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                      Button(onClick = { running = !running }) {
+                                          Text(if (running) "Pause" else "Start")
+                                      }
+                                      Button(onClick = {
+                                          running = false
+                                          seconds = 0
+                                      }) { Text("Reset") }
+                                  }
+                              }
+                          }
+
+                          "Fitness" -> {
+                              Text("Fitness Log", color = White, fontSize = 21.sp)
+                              PanelCard {
+                                  OutlinedTextField(
+                                      exercise, { exercise = it },
+                                      label = { Text("Exercise name") }
+                                  )
+                                  Button(onClick = {
+                                      if (exercise.isNotBlank()) {
+                                          exercises = exercises + exercise
+                                          exercise = ""
+                                      }
+                                  }) { Text("Add exercise") }
+                                  exercises.forEach {
+                                      Text("• $it", color = White)
+                                  }
+                              }
+                          }
+
+                          "Diet" -> {
+                              Text("Diet Tracker", color = White, fontSize = 21.sp)
+                              PanelCard {
+                                  OutlinedTextField(
+                                      meal, { meal = it },
+                                      label = { Text("Food / meal") }
+                                  )
+                                  Button(onClick = {
+                                      if (meal.isNotBlank()) {
+                                          meals = meals + meal
+                                          meal = ""
+                                      }
+                                  }) { Text("Add meal") }
+                                  meals.forEach {
+                                      Text("• $it", color = White)
+                                  }
+                              }
+                          }
+
+                          "Notes" -> {
+                              Text("Notes Library", color = White, fontSize = 21.sp)
+                              PanelCard {
+                                  OutlinedTextField(
+                                      note, { note = it },
+                                      label = { Text("Write note") }
+                                  )
+                                  Button(onClick = {
+                                      if (note.isNotBlank()) {
+                                          notes = notes + note
+                                          note = ""
+                                      }
+                                  }) { Text("Save note") }
+                                  notes.forEach {
+                                      Text("• $it", color = White)
+                                  }
+                              }
+                          }
+                      }
+                  }
+              }
+          }
+
+          @Composable
+          fun NavigationButton(
+              label: String,
+              selected: Boolean,
+              onClick: () -> Unit
+          ) {
+              Button(
+                  onClick = onClick,
+                  colors = ButtonDefaults.buttonColors(
+                      containerColor = if (selected) Blue else Panel
+                  ),
+                  contentPadding = PaddingValues(horizontal = 9.dp, vertical = 4.dp)
+              ) {
+                  Text(label, fontSize = 11.sp)
+              }
+          }
+
+          @Composable
+          fun PanelCard(content: @Composable ColumnScope.() -> Unit) {
+              Card(
+                  modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
+                  shape = RoundedCornerShape(16.dp),
+                  colors = CardDefaults.cardColors(containerColor = Panel)
+              ) {
+                  Column(
+                      Modifier.padding(14.dp),
+                      verticalArrangement = Arrangement.spacedBy(8.dp),
+                      content = content
+                  )
+              }
+          }
+          EOF
+
+      - name: Build APK
+        run: gradle assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: SANKALP-OS-APK
+          path: app/build/outputs/apk/debug/app-debug.apk
+          
